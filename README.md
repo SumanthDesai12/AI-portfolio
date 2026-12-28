@@ -3,43 +3,37 @@
 A portfolio website for **Sumanth Desai** with an AI agent that answers
 questions about him — experience, projects, hackathons, skills,
 certificates — grounded **only** in a public knowledge file. Built as a DevOps
-practice project: Docker, Kubernetes, Terraform, GitHub Actions CI/CD, and
-AWS deployment.
+practice project.
 
 > Example: *"What was Sumanth's first hackathon project?"* →
 > OTT Anti-Piracy Software, which won Smart India Hackathon 2022.
 > RED, his menstruation-education game, won the Social Impact award in 2023.
 
-## Architecture
+## AI architecture (RAG with LangChain)
 
-```
-Visitor ──► Frontend (static HTML/CSS/JS chat UI)
-                │  POST /ask {question}
-                ▼
-            Backend (FastAPI, Python)
-                │  1. Retrieve relevant sections from knowledge/sumanth.md
-                │     (keyword + IDF scoring over markdown sections)
-                │  2a. GEMINI_API_KEY set  → Google Gemini (free tier)
-                │      answers from retrieved excerpts only (RAG)
-                │  2b. No key / API error  → local fallback returns the
-                │      most relevant knowledge section directly
-                ▼
-            Answer + source section names
-```
+`backend/rag.py` implements real Retrieval-Augmented Generation:
 
-**Why this design**
-- **Knowledge file first**: `knowledge/sumanth.md` is the single source of
-  truth — public facts only. Private details (family, finances, health,
-  address, phone) never enter it, and the system prompt forbids inventing
-  facts or revealing private information.
-- **Free to run**: Gemini Flash-Lite free tier (no card) for natural
-  answers; the local retrieval fallback means the site works with **zero
-  API keys and zero cost** — great for demos and CI.
-- **RAG, honestly**: retrieval over markdown sections today; upgrade path is
-  embeddings + a vector database (e.g. pgvector / Chroma / OpenSearch) and
-  LangChain orchestration.
-- **Secrets done right**: API key only via environment / AWS Secrets
-  Manager / Kubernetes Secret — never in code, frontend, or git.
+1. **Chunking** — `knowledge/sumanth.md` split by
+   `RecursiveCharacterTextSplitter` (800 chars, 120 overlap, heading-aware).
+2. **Embeddings** — each chunk embedded with Google
+   `text-embedding-004` via `langchain-google-genai`.
+3. **Vector store** — FAISS local index (`langchain-community`), no DB server.
+4. **Retrieval** — question embedded, FAISS returns top-4 closest chunks
+   (semantic search, not keywords).
+5. **Prompt** — chunks stuffed into a `ChatPromptTemplate`: answer only
+   from context, never invent, never reveal private details.
+6. **Generation** — Gemini via `ChatGoogleGenerativeAI`, chained with LCEL:
+   `{"context": retriever | format_docs, "question": RunnablePassthrough()} | prompt | llm | StrOutputParser()`
+
+No `GEMINI_API_KEY` (or deps missing) → keyword fallback in `backend/app.py`,
+so the site and tests run free with zero keys.
+
+Run with AI:
+```bash
+pip install -r backend/requirements.txt
+GEMINI_API_KEY=your_key python backend/app.py   # http://localhost:8000
+curl localhost:8000/health   # {"mode":"rag-gemini","rag_chunks":...}
+```
 
 ## Project layout
 
@@ -48,14 +42,10 @@ ai-portfolio/
 ├── knowledge/sumanth.md        # public knowledge file (source of truth)
 ├── backend/
 │   ├── app.py                  # FastAPI: /ask, /health, serves frontend
+│   ├── rag.py                  # LangChain RAG: chunk/embed/FAISS/retrieve
 │   └── requirements.txt
 ├── frontend/                   # static chat UI (index.html, styles.css, app.js)
 ├── tests/test_app.py           # pytest, fallback mode
-├── Dockerfile                  # python:3.12-slim, non-root, healthcheck
-├── docker-compose.yml
-├── .github/workflows/ci.yml    # test → docker build → smoke test (+ OIDC deploy notes)
-├── terraform/main.tf           # AWS: ECR, ECS Fargate, ALB, CloudWatch, Secrets Manager
-├── k8s/                        # Deployment, Service, Secret example, kustomization
 └── .env.example                # copy to .env locally; never commit secrets
 ```
 

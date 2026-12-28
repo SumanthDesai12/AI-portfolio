@@ -4,11 +4,10 @@ FastAPI service that answers questions about Sumanth Desai from a public
 knowledge file (knowledge/sumanth.md).
 
 Modes:
-  1. Gemini mode  — if GEMINI_API_KEY is set, retrieved knowledge chunks are
-     sent to Google Gemini (free tier) for a natural answer.
-  2. Fallback mode — no API key needed: local keyword retrieval (TF-IDF-ish
-     scoring over markdown sections) returns the most relevant sections.
-     This keeps the site working for free and in local/Docker/K8s demos.
+  1. RAG mode (backend/rag.py) — if GEMINI_API_KEY is set: LangChain chunks
+     knowledge/sumanth.md, embeds chunks (Google embeddings), stores vectors
+     in FAISS, retrieves top-k semantically, Gemini answers from context.
+  2. Fallback mode — no key/deps: local keyword retrieval returns sections.
 
 Privacy: answers are grounded ONLY in the public knowledge file. The system
 prompt forbids inventing facts or revealing private details.
@@ -73,6 +72,13 @@ def tokenize(text: str):
 
 
 SECTIONS = load_sections(KNOWLEDGE_PATH)
+
+# Build LangChain RAG chain once at startup (None -> keyword fallback).
+try:
+    from rag import build_rag_chain, rag_answer
+    RAG = build_rag_chain(KNOWLEDGE_PATH, GEMINI_API_KEY)
+except Exception:
+    RAG = None
 DOC_FREQ = Counter()
 for s in SECTIONS:
     for tok in set(tokenize(s["title"] + " " + s["body"])):
@@ -167,8 +173,9 @@ class AskRequest(BaseModel):
 def health():
     return {
         "status": "ok",
-        "mode": "gemini" if GEMINI_API_KEY else "fallback",
+        "mode": "rag-gemini" if RAG else "fallback",
         "sections": len(SECTIONS),
+        "rag_chunks": RAG["chunks"] if RAG else 0,
     }
 
 
@@ -184,14 +191,14 @@ def ask(req: AskRequest):
                           "about Sumanth's experience, projects, hackathons, "
                           "skills, or certificates.",
                 "sources": [], "mode": "fallback"}
-    chunks = retrieve(question, top_k=3)
-    sources = [c["title"] for c in chunks]
-    if GEMINI_API_KEY and chunks:
+    if RAG:
         try:
-            return {"answer": gemini_answer(question, chunks),
-                    "sources": sources, "mode": "gemini"}
+            answer, sources = rag_answer(RAG, question)
+            return {"answer": answer, "sources": sources, "mode": "rag-gemini"}
         except Exception:
             pass  # degrade gracefully to local fallback
+    chunks = retrieve(question, top_k=3)
+    sources = [c["title"] for c in chunks]
     return {"answer": fallback_answer(question, chunks),
             "sources": sources, "mode": "fallback"}
 

@@ -2,3 +2,9 @@ fastapi==0.115.6
 uvicorn[standard]==0.34.0
 httpx==0.28.1
 pydantic==2.10.4
+# --- AI / RAG (LangChain) ---
+langchain-core>=0.3,<0.4
+langchain-text-splitters>=0.3,<0.4
+langchain-community>=0.3,<0.4
+langchain-google-genai>=2.0,<3.0
+faiss-cpu>=1.8
