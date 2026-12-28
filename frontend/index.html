@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sumanth Desai — AI Portfolio</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="hero">
+  <h1>Sumanth Desai</h1>
+  <p class="tagline">Software Associate @ Softtek · Production Operations L2 ·
+     building toward DevOps / Cloud / SRE / AIOps</p>
+  <nav class="links">
+    <a href="https://www.linkedin.com/in/sumanth-desai-82401524b/" target="_blank" rel="noopener">LinkedIn</a>
+    <a href="https://github.com/SumanthDesai12" target="_blank" rel="noopener">GitHub</a>
+    <a href="mailto:sumanthdesai65@gmail.com">Email</a>
+  </nav>
+</header>
+
+<main>
+  <section class="cards">
+    <article><h2>Experience</h2><p>2+ years production operations for Southwest
+      Airlines systems at Softtek — incidents, Grafana/Splunk/AppDynamics/
+      CloudWatch monitoring, RCA, AWS S3/DynamoDB. Star of the Month (Nov 2026)
+      for 2 SRE automation tools.</p></article>
+    <article><h2>DevOps &amp; Cloud</h2><p>Linux, Git, Docker, Kubernetes,
+      Terraform, CI/CD, AWS (IAM, VPC, ALB, OIDC), monitoring &amp;
+      observability, AIOps and RAG/GenAI tooling.</p></article>
+    <article><h2>Hackathons</h2><p>2x winner, 3x finalist. SIH 2022 winner
+      (OTT anti-piracy), Reva Hackathon Social Impact winner (RED),
+      SIH 2023 finalist (RED).</p></article>
+    <article><h2>Interests</h2><p>Hackathons · Building learning tools ·
+      DevOps / Cloud / AI · Fitness · Music</p></article>
+  </section>
+
+  <section class="chat" aria-label="Ask Atlas chat">
+    <h2>Ask Atlas</h2>
+    <p class="hint">An AI agent grounded only in Sumanth's public profile.
+       Try: “What was his first hackathon project?”</p>
+    <div id="messages" class="messages"></div>
+    <div class="chips">
+      <button data-q="What was Sumanth's first hackathon project?">First hackathon project?</button>
+      <button data-q="What are his DevOps and AWS skills?">DevOps / AWS skills</button>
+      <button data-q="What has he built recently?">Recent projects</button>
+      <button data-q="Show links to his certificates and hackathons">Certificates &amp; hackathon links</button>
+      <button data-q="How can I contact him?">Contact</button>
+    </div>
+    <form id="ask-form">
+      <input id="question" type="text" maxlength="500" autocomplete="off"
+             placeholder="Ask anything about Sumanth…" required>
+      <button type="submit">Ask</button>
+    </form>
+  </section>
+</main>
+
+<footer>Built with FastAPI + Gemini (free tier) with a local retrieval fallback ·
+  Docker · Kubernetes · Terraform · AWS</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

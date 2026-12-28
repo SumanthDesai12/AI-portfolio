@@ -1,0 +1,11 @@
+services:
+  ai-portfolio:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Optional: set in a local .env file (never commit it).
+      # Empty = local keyword-retrieval fallback mode.
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-2.5-flash-lite}"
+    restart: unless-stopped

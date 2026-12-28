@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-portfolio
+  labels:
+    app: ai-portfolio
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ai-portfolio
+  template:
+    metadata:
+      labels:
+        app: ai-portfolio
+    spec:
+      containers:
+        - name: ai-portfolio
+          # Replace with your ECR / Docker Hub image
+          image: ai-portfolio:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: GEMINI_MODEL
+              value: "gemini-2.5-flash-lite"
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ai-portfolio-secrets
+                  key: GEMINI_API_KEY
+                  optional: true # empty/missing = fallback mode
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
